@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>双翼 v3.6 离线独立安卓端</title>
+<script src="engine_v36.js"></script>
+<style>
+  :root {
+    --bg:#0b1120; --panel:#111827; --card:#1e293b; --border:#334155;
+    --text:#f1f5f9; --muted:#94a3b8; --left:#10b981; --right:#38bdf8; --warn:#f59e0b; --danger:#ef4444; --purple:#a78bfa;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); padding-bottom:76px; }
+  header { position:sticky; top:0; z-index:20; background:rgba(15,23,42,0.96); border-bottom:1px solid var(--border); padding:12px 14px; }
+  .brand { font-size:17px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+  .brand span { color:var(--left); }
+  .pill-mode { font-size:11px; padding:2px 8px; border-radius:99px; background:rgba(16,185,129,0.2); color:#34d399; }
+  .meta { font-size:12px; color:var(--muted); margin-top:4px; }
+  .container { padding:12px; max-width:960px; margin:0 auto; }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:13px; margin-bottom:12px; }
+  .card h3 { font-size:15px; margin-bottom:10px; }
+  .btn { background:#2563eb; color:#fff; border:none; padding:9px 13px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn.green { background:#059669; }
+  .btn.amber { background:#d97706; }
+  .btn.ghost { background:var(--card); border:1px solid var(--border); color:var(--text); }
+  input[type="text"], textarea { width:100%; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:9px 11px; font-size:13px; margin-bottom:8px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px; }
+  .kpi { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center; }
+  .kpi .lbl { font-size:11px; color:var(--muted); }
+  .kpi .val { font-size:20px; font-weight:700; margin-top:3px; }
+  .pills { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .pill { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:5px 10px; border-radius:99px; font-size:12px; }
+  .pill.active { background:var(--left); color:#022c22; border-color:var(--left); font-weight:700; }
+  .mcard { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--border); border-radius:10px; padding:11px; margin-bottom:10px; }
+  .mcard.LEFT, .mcard.LEFT_CB { border-left-color:var(--left); }
+  .mcard.RIGHT { border-left-color:var(--right); }
+  .mcard.UNDER_ONLY { border-left-color:var(--purple); }
+  .mcard.WARN { border-left-color:var(--warn); }
+  .badge { display:inline-block; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:700; margin:0 4px 4px 0; }
+  .b-left { background:rgba(16,185,129,0.2); color:#34d399; }
+  .b-right { background:rgba(56,189,248,0.2); color:#7dd3fc; }
+  .b-warn { background:rgba(245,158,11,0.2); color:#fbbf24; }
+  .b-red { background:rgba(239,68,68,0.2); color:#f87171; }
+  .b-jc { background:#dc2626; color:#fff; }
+  .pick-box { background:rgba(15,23,42,0.7); border-radius:8px; padding:8px; margin-top:6px; font-size:13px; }
+  .diff-item { padding:10px; border-radius:8px; background:var(--card); border-left:4px solid var(--warn); margin-bottom:8px; font-size:13px; }
+  .diff-item.HIGH { border-left-color:var(--danger); }
+  pre.md { background:#020617; border:1px solid var(--border); padding:10px; border-radius:8px; font-size:12px; white-space:pre-wrap; max-height:420px; overflow:auto; }
+  .bottom-nav { display:flex; position:fixed; bottom:0; left:0; right:0; background:#0f172a; border-top:1px solid var(--border); z-index:30; }
+  .bottom-nav button { flex:1; background:none; border:none; color:var(--muted); padding:11px 4px; font-size:12px; }
+  .bottom-nav button.active { color:var(--left); font-weight:700; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div>DualWing <span>v3.6</span> 安卓独立版</div>
+    <span class="pill-mode">本机离线引擎 · 零电脑依赖</span>
+  </div>
+  <div class="meta" id="statusLine">本机引擎就绪：上传 v95 文档或点击“抓取当日”即可开始</div>
+</header>
+
+<div class="container">
+  <section id="tab-overview" class="panel active">
+    <div class="card">
+      <h3>功能一 & 四：手机本机解析文档 / 直连抓当日</h3>
+      <div class="row">
+        <button class="btn" onclick="document.getElementById('fileInput').click()">导入 v95 文档/JSON</button>
+        <button class="btn green" onclick="fetchDailyOnDevice()">手机直连抓取当日</button>
+        <button class="btn amber" onclick="refreshLiveOnDevice()">实时刷新异动</button>
+        <input id="fileInput" type="file" accept=".md,.txt,.json" style="display:none" onchange="handleLocalFile(this.files[0])" />
+      </div>
+    </div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div id="parlayBox"></div>
+    <div class="pills">
+      <button class="pill active" onclick="setFilter('ALL', this)">全部</button>
+      <button class="pill" onclick="setFilter('LEFT', this)">左翼下盘</button>
+      <button class="pill" onclick="setFilter('LEFT_CB', this)">跨庄新增</button>
+      <button class="pill" onclick="setFilter('RIGHT', this)">右翼真上</button>
+      <button class="pill" onclick="setFilter('JC', this)">竞彩</button>
+      <button class="pill" onclick="setFilter('UNDER_ONLY', this)">纯小球</button>
+    </div>
+    <div id="matchList"></div>
+  </section>
+
+  <section id="tab-single" class="panel">
+    <div class="card">
+      <h3>功能二：指定比赛直连抓取与判断</h3>
+      <div class="meta" style="margin-bottom:8px">输入球队名、场次 ID，或直接粘贴远程 v95/JSON 数据 URL，手机原生网络直抓并即时运算。</div>
+      <input type="text" id="singleQuery" placeholder="例如 曼彻斯特联 / 30 / https://..." />
+      <button class="btn" onclick="fetchSingleOnDevice()">抓取并运行 v3.6 引擎</button>
+      <div id="singleResult" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="tab-live" class="panel">
+    <div class="card">
+      <h3>功能三：按需实时抓取与异动增量对比</h3>
+      <button class="btn amber" onclick="refreshLiveOnDevice()">立即实时抓取并比对变化</button>
+      <div id="diffList" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="tab-review" class="panel">
+    <div class="card">
+      <h3>功能五：赛后自动复盘与生成复盘文档</h3>
+      <div class="meta" style="margin-bottom:8px">可直接导入完赛版 v95 文档，或输入比分 JSON（如 <code>{"30":"0:1","32":"1:1"}</code>），亦支持自动拉取配置的比分接口。</div>
+      <textarea id="manualScores" rows="3" placeholder='可选：手工补录比分 JSON，留空则自动使用已完赛比分或远程比分接口'></textarea>
+      <div class="row">
+        <button class="btn green" onclick="runReviewOnDevice()">执行复盘并保存 .md 到手机</button>
+        <button class="btn ghost" onclick="copyReview()">复制复盘全文</button>
+      </div>
+      <div id="reviewSummary" class="meta" style="margin:10px 0"></div>
+      <pre id="reviewMd" class="md" style="display:none"></pre>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="panel">
+    <div class="card">
+      <h3>本机抓取源与定时配置（无需电脑/服务器）</h3>
+      <div class="meta" style="margin-bottom:6px">自定义赛程/赔率抓取 URL（留空默认直连竞彩网公开接口；支持 {date} 占位符）：</div>
+      <input type="text" id="cfgFeedUrl" placeholder="例如 https://your-feed/v95_{date}.md" />
+      <div class="meta" style="margin-bottom:6px">自定义完赛比分 JSON URL（可选）：</div>
+      <input type="text" id="cfgScoreUrl" placeholder="例如 https://your-feed/scores_{date}.json" />
+      <div class="meta" style="margin-bottom:6px">自动抓取触发小时（如 9,17）：</div>
+      <input type="text" id="cfgFetchHours" value="9,17" />
+      <div class="meta" style="margin-bottom:6px">自动复盘触发小时（如 7,23）：</div>
+      <input type="text" id="cfgReviewHours" value="7,23" />
+      <button class="btn green" onclick="saveCfg()">保存本机配置</button>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom-nav">
+  <button class="active" onclick="goTab('overview', this)">总览</button>
+  <button onclick="goTab('single', this)">单场</button>
+  <button onclick="goTab('live', this)">异动</button>
+  <button onclick="goTab('review', this)">复盘</button>
+  <button onclick="goTab('settings', this)">设置</button>
+</nav>
+
+<script>
+const STORAGE_RAW = 'dw36_raw_matches';
+const STORAGE_ANA = 'dw36_analysis';
+const STORAGE_CFG = 'dw36_config';
+
+let CFG = JSON.parse(localStorage.getItem(STORAGE_CFG) || '{"feedUrl":"","scoreUrl":"","fetchHours":[9,17],"reviewHours":[7,23]}');
+let RAW_MATCHES = JSON.parse(localStorage.getItem(STORAGE_RAW) || '[]');
+let ANALYSIS = JSON.parse(localStorage.getItem(STORAGE_ANA) || '{"summary":{},"matches":[],"parlays":[]}');
+let LAST_DIFFS = [];
+let LAST_REVIEW_MD = '';
+let CUR_FILTER = 'ALL';
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function nowStr() { return new Date().toLocaleString('zh-CN', { hour12: false }); }
+
+function goTab(id, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+function setFilter(f, el) {
+  CUR_FILTER = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderMatches();
+}
+
+async function nativeGet(url, referer = '') {
+  if (window.AndroidBridge && typeof window.AndroidBridge.httpGet === 'function') {
+    const res = window.AndroidBridge.httpGet(url, referer);
+    if (res.startsWith('__HTTP_ERROR__:')) throw new Error(res.slice(15));
+    return res;
+  }
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  return await resp.text();
+}
+
+function commitData(rawList, sourceLabel) {
+  const newAna = DualWingV36.analyzeBatchV36(rawList);
+  LAST_DIFFS = ANALYSIS.matches && ANALYSIS.matches.length ? DualWingV36.diffSnapshots(ANALYSIS.matches, newAna.matches) : [];
+  RAW_MATCHES = rawList;
+  ANALYSIS = newAna;
+  localStorage.setItem(STORAGE_RAW, JSON.stringify(RAW_MATCHES));
+  localStorage.setItem(STORAGE_ANA, JSON.stringify(ANALYSIS));
+  document.getElementById('statusLine').textContent = `${sourceLabel} ｜ ${nowStr()}`;
+  renderAll();
+}
+
+async function handleLocalFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = DualWingV36.parseInputPayload(text, file.name, todayStr());
+    if (!parsed.length) return alert('未能从文档中解析出有效场次，请确认格式为 v95 报告或标准 JSON。');
+    commitData(parsed, `本机离线解析(${file.name}, ${parsed.length}场)`);
+  } catch (e) {
+    alert('解析失败：' + e.message);
+  }
+}
+
+async function fetchDailyOnDevice() {
+  const d = todayStr();
+  const feedUrl = (CFG.feedUrl || '').trim();
+  const targetUrl = feedUrl ? feedUrl.replace('{date}', d) : 'https://webapi.sporttery.cn/gateway/jc/football/getMatchCalculatorV1.qry?channel=c&clientCode=3001';
+  const referer = feedUrl ? '' : 'https://www.sporttery.cn/';
+  document.getElementById('statusLine').textContent = '手机原生网络抓取中...';
+  try {
+    const text = await nativeGet(targetUrl, referer);
+    const parsed = DualWingV36.parseInputPayload(text, feedUrl ? 'feed.md' : 'sporttery.json', d);
+    if (!parsed.length) throw new Error('返回数据中无有效赛事');
+    commitData(parsed, `手机直连抓取(${feedUrl ? '自定义源' : '竞彩网'}, ${parsed.length}场)`);
+  } catch (e) {
+    document.getElementById('statusLine').textContent = '直连抓取受限：' + e.message;
+    alert('网络抓取受限（' + e.message + '）。你可直接点击“导入 v95 文档”离线秒算，或在「设置」中填入自定义抓取源 URL。');
+  }
+}
+
+async function refreshLiveOnDevice() {
+  if (!RAW_MATCHES.length) return fetchDailyOnDevice();
+  await fetchDailyOnDevice();
+  goTab('live', document.querySelectorAll('.bottom-nav button')[2]);
+}
+
+async function fetchSingleOnDevice() {
+  const q = document.getElementById('singleQuery').value.trim();
+  if (!q) return alert('请输入球队名、场次ID或URL');
+  const box = document.getElementById('singleResult');
+  try {
+    if (q.startsWith('http://') || q.startsWith('https://')) {
+      const text = await nativeGet(q);
+      const list = DualWingV36.parseInputPayload(text, 'remote.md', todayStr());
+      if (!list.length) throw new Error('远程页面未解析到有效场次');
+      box.innerHTML = renderCard(DualWingV36.analyzeMatchV36(list[0]));
+      return;
+    }
+    const hit = (ANALYSIS.matches || []).find(r => String(r.id) === q || r.home.includes(q) || r.away.includes(q));
+    if (hit) { box.innerHTML = renderCard(hit); return; }
+    box.innerHTML = `<div class="diff-item HIGH">当前本机池中未找到“${q}”，请先导入文档或执行“抓取当日”。</div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="diff-item HIGH">抓取失败：${e.message}</div>`;
+  }
+}
+
+async function runReviewOnDevice() {
+  if (!ANALYSIS.matches || !ANALYSIS.matches.length) return alert('请先加载当日比赛数据');
+  let scoreMap = {};
+  if ((CFG.scoreUrl || '').trim()) {
+    try {
+      const txt = await nativeGet(CFG.scoreUrl.replace('{date}', todayStr()));
+      scoreMap = JSON.parse(txt);
+    } catch (e) {}
+  }
+  const rawTxt = document.getElementById('manualScores').value.trim();
+  if (rawTxt) {
+    try { Object.assign(scoreMap, JSON.parse(rawTxt)); }
+    catch (e) { return alert('手工比分 JSON 格式错误：' + e.message); }
+  }
+  const res = DualWingV36.settleAndGenerateReview(ANALYSIS, scoreMap, todayStr());
+  LAST_REVIEW_MD = res.markdown;
+  let savedNote = '（已生成预览，可点击复制）';
+  const fname = `review_${res.date}.md`;
+  if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
+    const p = window.AndroidBridge.saveTextFile(fname, res.markdown);
+    savedNote = p.startsWith('__SAVE_ERROR__:') ? `（保存失败: ${p}）` : `（已保存至手机：${p}）`;
+  }
+  document.getElementById('reviewSummary').textContent = `已结算 ${res.settledCount}/${res.totalCount} 场 ｜ 总净利 ${res.totalPnl >= 0 ? '+' : ''}${res.totalPnl.toFixed(2)}u ${savedNote}`;
+  const pre = document.getElementById('reviewMd');
+  pre.style.display = 'block';
+  pre.textContent = res.markdown;
+}
+
+function copyReview() {
+  if (!LAST_REVIEW_MD) return alert('请先执行复盘');
+  navigator.clipboard.writeText(LAST_REVIEW_MD).then(() => alert('已复制复盘文档到剪贴板'));
+}
+
+function saveCfg() {
+  CFG = {
+    feedUrl: document.getElementById('cfgFeedUrl').value.trim(),
+    scoreUrl: document.getElementById('cfgScoreUrl').value.trim(),
+    fetchHours: document.getElementById('cfgFetchHours').value.split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x)),
+    reviewHours: document.getElementById('cfgReviewHours').value.split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x)),
+  };
+  localStorage.setItem(STORAGE_CFG, JSON.stringify(CFG));
+  alert('本机配置已保存！');
+}
+
+function renderCard(r) {
+  const m = r.metrics;
+  const cls = r.rwRiskFlagged ? 'WARN' : r.wing;
+  const tags = [
+    ...(r.tags.left || []).map(t => `<span class="badge b-left">${t}</span>`),
+    ...(r.tags.cbLower || []).map(t => `<span class="badge b-left">${t}</span>`),
+    ...(r.tags.draw || []).map(t => `<span class="badge b-warn">${t}</span>`),
+    ...(r.tags.right || []).map(t => `<span class="badge b-right">${t}</span>`),
+    ...(r.tags.ou || []).map(t => `<span class="badge" style="background:rgba(167,139,250,0.2);color:#c4b5fd">${t}</span>`),
+    ...(r.tags.alerts || []).map(t => `<span class="badge b-red">${t}</span>`),
+  ].join('');
+  return `
+    <div class="mcard ${cls}">
+      <div class="meta">#${r.id} ${r.jc ? '<span class="badge b-jc">竞彩</span>' : ''}${r.lg} ｜ ${r.ko} ｜ ${r.sc}</div>
+      <div style="font-size:15px;font-weight:700;margin:4px 0">${r.home} vs ${r.away} <span class="badge b-warn">${r.wing}·${r.grade}</span></div>
+      <div>${tags || '<span class="meta">隔离观望</span>'}</div>
+      <div class="pick-box">
+        <div><b>亚盘：</b>${r.ahPick || '观望'} ${r.stake ? `(${r.stake}u)` : ''}</div>
+        <div><b>大小：</b>${r.ouPick || '—'} ｜ <b>平局：</b>${r.drawPick || '—'} ｜ <b>比分：</b>${(r.top3||[]).join('/')}</div>
+      </div>
+      <div class="meta">λ=(${m.lh},${m.la}) τ平=${m.tauDraw}% ｜ synRet=${m.synRetFin}% ｜ B365=${m.b365UpBait}%</div>
+    </div>
+  `;
+}
+
+function renderMatches() {
+  const list = (ANALYSIS.matches || []).filter(r => CUR_FILTER === 'ALL' ? true : (CUR_FILTER === 'JC' ? r.jc : r.wing === CUR_FILTER));
+  document.getElementById('matchList').innerHTML = list.length ? list.map(renderCard).join('') : '<div class="meta">暂无符合条件的场次。</div>';
+}
+
+function renderAll() {
+  const s = ANALYSIS.summary || {};
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi"><div class="lbl">总场次 / 竞彩</div><div class="val">${s.total||0}/${s.jcCount||0}</div></div>
+    <div class="kpi"><div class="lbl">左翼+跨庄下</div><div class="val" style="color:var(--left)">${(s.left||0)+(s.leftCb||0)}</div></div>
+    <div class="kpi"><div class="lbl">右翼真上(警)</div><div class="val" style="color:var(--right)">${s.right||0}(${s.rightWarn||0})</div></div>
+  `;
+  const parlays = ANALYSIS.parlays || [];
+  document.getElementById('parlayBox').innerHTML = parlays.length
+    ? `<div class="card"><h3>错峰 2串1 推荐</h3>${parlays.map(p => `<div class="pick-box"><b>${p.title}</b> (@${p.combinedOdds}, ${p.stake}u)<br/>① ${p.leg1}<br/>② ${p.leg2}</div>`).join('')}</div>`
+    : '';
+  renderMatches();
+  document.getElementById('diffList').innerHTML = LAST_DIFFS.length
+    ? LAST_DIFFS.map(d => `<div class="diff-item ${d.severity}"><b>[${d.severity}] ${d.match}</b>：${d.detail}</div>`).join('')
+    : '<div class="meta">暂无盘口或信号变动。</div>';
+  document.getElementById('cfgFeedUrl').value = CFG.feedUrl || '';
+  document.getElementById('cfgScoreUrl').value = CFG.scoreUrl || '';
+  document.getElementById('cfgFetchHours').value = (CFG.fetchHours || [9,17]).join(',');
+  document.getElementById('cfgReviewHours').value = (CFG.reviewHours || [7,23]).join(',');
+}
+
+// Lightweight foreground scheduler for Feature 4 & 5
+const autoRan = {};
+setInterval(() => {
+  const now = new Date();
+  const h = now.getHours(), d = todayStr();
+  if ((CFG.fetchHours || []).includes(h) && !autoRan[`f_${d}_${h}`]) {
+    autoRan[`f_${d}_${h}`] = true;
+    fetchDailyOnDevice();
+  }
+  if ((CFG.reviewHours || []).includes(h) && !autoRan[`r_${d}_${h}`] && ANALYSIS.matches.length) {
+    autoRan[`r_${d}_${h}`] = true;
+    runReviewOnDevice();
+  }
+}, 60000);
+
+renderAll();
+</script>
+</body>
+</html>
